@@ -7,22 +7,6 @@ import re
 from pathlib import Path
 
 
-# # Check my the files to find matching one
-# def find_file(directory: Path, file_name: str):
-#     if not directory.is_dir():
-#         print(f"ERROR: {directory} is not a valid directory")
-#         return
-#     print(f"Scanning directory: {directory}")
-
-#     for file_path in directory.iterdir():
-#         if file_path.is_file() and file_name == file_path.name:
-#            return file_name
-#         else:
-#             print("There are no matching files please enter another name")
-
-
-
-
  # Using Regex to extract values from my data    
 def extract(directory: Path, file_name: str):
     target_dir = Path(directory)
@@ -31,11 +15,21 @@ def extract(directory: Path, file_name: str):
 
     print(f"Creating CSV at {output_path.resolve()}")
 
+    # My patterns for Regex parsing
+    patterns = {
+                'Date':                 r'Report Date:\s*([\d-]+)',
+                'Ambient Temperature':  r'Ambient Temperature:.*?([\d.]+)',
+                'Relative Humidity':    r'Relative Humidity:.*?([\d.]+|NaN)',
+                'Surface Wind Speed':   r'Surface Wind Speed:.*?([\d.]+)',
+                'Precipitation (24h)':  r'Precipitation \(24h\):.*?([\d.]+)'
+                }
+
     try:
         #Open CSV file and write to it using loop to write parsed rows
-        headers = ["Date", "Temperature", "Humidity", "Wind Speed", "Precipitation"]
-        with open(file_name, mode='w', newline= '', encoding='utf-8') as csvfile:
+       
+        with open(output_path, mode='w', newline= '', encoding='utf-8') as csvfile:
             writer = csv.writer(csvfile)
+            headers = ["Date", "Temperature", "Humidity", "Wind Speed", "Precipitation"]
             writer.writerow(headers)
 
             # Loop through every html file, to extract data
@@ -43,26 +37,22 @@ def extract(directory: Path, file_name: str):
                 print(f"Processing {html_file.name}...")
                 results = {}
 
-                patterns = {
-                'Ambient Temperature':  r'Temperature:\s*([\d.]+)',
-                'Relative Humidity':    r'Humidity:\s*([\d.]+)',
-                'Surface Wind Speed':   r'Wind Speed:\s*([\d.]+)',
-                'Precipitation (24h)':  r'Precipitation:\s*([\d.]+)'
-                }
-
                 for key,pattern in patterns.items():
                     match = re.search(pattern, file_name)
                 if match:
-                    results[key] = float(match.group(1))
+                    extracted_val = float(match.group(1))
+                    if key == 'Date' or extracted_val == 'NaN':
+                        results[key] = extracted_val
+                    else:
+                        results[key] = float(extracted_val)
                 else: 
                     results[key] = None  #flags missing data for warning
-            return results
 
-    except FileNotFoundError:   
-        print(f"Error: The directory '{target_dir}' does not exist.")
-        exit(1)
+    except Exception as e:   
+        print(f"An error occurred: {e}")s
    
-
+    #at this point we are finished with extraction
+    print("Extraction complete!")
 
 def main():
 
