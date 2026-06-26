@@ -1,0 +1,152 @@
+{
+    "04-01-2026": {
+        "power_generated_kwh": 312.52,
+        "battery_efficiency": 0.943,
+        "curtailment_event": false
+    },
+    "04-02-2026": {
+        "power_generated_kwh": 262.32,
+        "battery_efficiency": 0.718,
+        "curtailment_event": false
+    },
+    "04-03-2026": {
+        "power_generated_kwh": 461.02,
+        "battery_efficiency": 0.574,
+        "curtailment_event": false
+    },
+    "04-04-2026": {
+        "power_generated_kwh": 353.65,
+        "battery_efficiency": 0.508,
+        "curtailment_event": true
+    },
+    "04-05-2026": {
+        "power_generated_kwh": 312.08,
+        "battery_efficiency": 0.551,
+        "curtailment_event": true
+    },
+    "04-06-2026": {
+        "power_generated_kwh": 453.37,
+        "battery_efficiency": 0.824,
+        "curtailment_event": true
+    },
+    "04-07-2026": {
+        "power_generated_kwh": 162.99,
+        "battery_efficiency": 0.834,
+        "curtailment_event": true
+    },
+    "04-08-2026": {
+        "power_generated_kwh": 202.89,
+        "battery_efficiency": 0.871,
+        "curtailment_event": true
+    },
+    "04-09-2026": {
+        "power_generated_kwh": 353.64,
+        "battery_efficiency": 0.814,
+        "curtailment_event": true
+    },
+    "04-10-2026": {
+        "power_generated_kwh": 252.72,
+        "battery_efficiency": 0.895,
+        "curtailment_event": false
+    },
+    "04-11-2026": {
+        "power_generated_kwh": 468.55,
+        "battery_efficiency": 0.846,
+        "curtailment_event": false
+    },
+    "04-12-2026": {
+        "power_generated_kwh": 348.45,
+        "battery_efficiency": 0.771,
+        "curtailment_event": false
+    },
+    "04-13-2026": {
+        "power_generated_kwh": 163.75,
+        "battery_efficiency": 0.563,
+        "curtailment_event": true
+    },
+    "04-14-2026": {
+        "power_generated_kwh": 343.84,
+        "battery_efficiency": 0.712,
+        "curtailment_event": true
+    },
+    "04-15-2026": {
+        "power_generated_kwh": 114.22,
+        "battery_efficiency": 0.698,
+        "curtailment_event": true
+    },
+    "04-16-2026": {
+        "power_generated_kwh": 252.61,
+        "battery_efficiency": 0.514,
+        "curtailment_event": false
+    },
+    "04-17-2026": {
+        "power_generated_kwh": 149.04,
+        "battery_efficiency": 0.732,
+        "curtailment_event": true
+    },
+    "04-18-2026": {
+        "power_generated_kwh": 323.82,
+        "battery_efficiency": 0.897,
+        "curtailment_event": true
+    },
+    "04-19-2026": {
+        "power_generated_kwh": 237.01,
+        "battery_efficiency": 0.507,
+        "curtailment_event": false
+    },
+    "04-20-2026": {
+        "power_generated_kwh": 236.01,
+        "battery_efficiency": 0.52,
+        "curtailment_event": false
+    },
+    "04-21-2026": {
+        "power_generated_kwh": 252.81,
+        "battery_efficiency": 0.629,
+        "curtailment_event": true
+    },
+    "04-22-2026": {
+        "power_generated_kwh": 298.85,
+        "battery_efficiency": 0.599,
+        "curtailment_event": true
+    },
+    "04-23-2026": {
+        "power_generated_kwh": 273.71,
+        "battery_efficiency": 0.856,
+        "curtailment_event": false
+    },
+    "04-24-2026": {
+        "power_generated_kwh": 135.19,
+        "battery_efficiency": 0.575,
+        "curtailment_event": false
+    },
+    "04-25-2026": {
+        "power_generated_kwh": 352.7,
+        "battery_efficiency": 0.784,
+        "curtailment_event": false
+    },
+    "04-26-2026": {
+        "power_generated_kwh": 250.91,
+        "battery_efficiency": 0.908,
+        "curtailment_event": false
+    },
+    "04-27-2026": {
+        "power_generated_kwh": 452.82,
+        "battery_efficiency": 0.77,
+        "curtailment_event": true
+    },
+    "04-28-2026": {
+        "power_generated_kwh": 376.58,
+        "battery_efficiency": 0.521,
+        "curtailment_event": false
+    },
+    "04-29-2026": {
+        "power_generated_kwh": 116.06,
+        "battery_efficiency": 0.55,
+        "curtailment_event": false
+    },
+    "04-30-2026": {
+        "power_generated_kwh": 224.2,
+        "battery_efficiency": 0.945,
+        "curtailment_event": true
+    }
+}
