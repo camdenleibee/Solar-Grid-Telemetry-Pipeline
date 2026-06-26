@@ -35,21 +35,35 @@ def extract(directory: Path, file_name: str):
             # Loop through every html file, to extract data
             for html_file in target_dir.glob('*.html'):
                 print(f"Processing {html_file.name}...")
+                #Open and read the actual HTML file contents
+                with open(html_file, 'r', encoding='utf-8') as f:
+                    file_content = f.read()
+
                 results = {}
 
                 for key,pattern in patterns.items():
                     match = re.search(pattern, file_name)
-                if match:
-                    extracted_val = float(match.group(1))
-                    if key == 'Date' or extracted_val == 'NaN':
-                        results[key] = extracted_val
-                    else:
-                        results[key] = float(extracted_val)
+                    if match:
+                        extracted_val = float(match.group(1))
+                        if key == 'Date' or extracted_val == 'NaN':
+                            results[key] = extracted_val
+                        else:
+                            results[key] = float(extracted_val)
                 else: 
                     results[key] = None  #flags missing data for warning
 
+                # Write the data into the csv file that was created 
+                row_data = [
+                    results.get('Date'),
+                    results.get('Ambient Temperature'),
+                    results.get('Relative Humidity'),
+                    results.get('Surface Wind Speed'),
+                    results.get('Precipitation (24h)')
+                ]
+                writer.writerow(row_data)
+
     except Exception as e:   
-        print(f"An error occurred: {e}")s
+        print(f"An error occurred: {e}")
    
     #at this point we are finished with extraction
     print("Extraction complete!")
@@ -66,14 +80,7 @@ def main():
     
     if args.parse:
         try:
-            data = []
-
-
-            for file in sorted(folder.glob("*.html")):
-
-
-
-
+            extract(args.path,args.f)
 
 
 
