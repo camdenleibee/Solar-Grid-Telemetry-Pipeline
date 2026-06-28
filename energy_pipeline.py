@@ -21,7 +21,7 @@ def extract(directory: Path, file_name: str):
                 'Ambient Temperature':  r'Ambient Temperature:.*?([\d.]+)',
                 'Relative Humidity':    r'Relative Humidity:.*?([\d.]+|NaN)',
                 'Surface Wind Speed':   r'Surface Wind Speed:.*?([\d.]+)',
-                'Precipitation (24h)':  r'Precipitation \(24h\):.*?([\d.]+)'
+                'Precipitation (24h)':  r'Precipitation.*?([\d.]+)'
                 }
 
     try:
@@ -33,7 +33,7 @@ def extract(directory: Path, file_name: str):
             writer.writerow(headers)
 
             # Loop through every html file, to extract data
-            for html_file in target_dir.glob('*.html'):
+            for html_file in target_dir.rglob('*.html'):
                 print(f"Processing {html_file.name}...")
                 #Open and read the actual HTML file contents
                 with open(html_file, 'r', encoding='utf-8') as f:
@@ -42,9 +42,9 @@ def extract(directory: Path, file_name: str):
                 results = {}
 
                 for key,pattern in patterns.items():
-                    match = re.search(pattern, file_name)
+                    match = re.search(pattern, file_content)
                     if match:
-                        extracted_val = float(match.group(1))
+                        extracted_val = (match.group(1))
                         if key == 'Date' or extracted_val == 'NaN':
                             results[key] = extracted_val
                         else:
@@ -60,7 +60,10 @@ def extract(directory: Path, file_name: str):
                     results.get('Surface Wind Speed'),
                     results.get('Precipitation (24h)')
                 ]
-                writer.writerow(row_data)
+                if row_data[0] is not None:
+                    writer.writerow(row_data)
+                else:
+                    print(f"Skipping {html_file.name}: No weather data found.")
 
     except Exception as e:   
         print(f"An error occurred: {e}")
@@ -77,12 +80,10 @@ def main():
     parser.add_argument('-f', type=str, default='energy_data.csv', help='Provide the filename')
 
     args = parser.parse_args()
-    
+
     if args.parse:
         try:
             extract(args.path,args.f)
-
-
 
         except FileNotFoundError:
             print("none")
