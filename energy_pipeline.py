@@ -13,6 +13,16 @@ def extract(directory: Path, file_name: str):
 
     output_path = target_dir / file_name
 
+    json_path = target_dir / 'grid_performance.json'
+    
+    # Ingest JSON Data 
+    grid_data = {}
+    try:
+        with open(json_path, 'r', encoding='utf-8') as jf:
+            grid_data = json.load(jf)
+    except Exception as e:
+        print(f"Warning: Could not read JSON file: {e}")
+
     print(f"Creating CSV at {output_path.resolve()}")
 
     # My patterns for Regex parsing
@@ -28,8 +38,13 @@ def extract(directory: Path, file_name: str):
         #Open CSV file and write to it using loop to write parsed rows
        
         with open(output_path, mode='w', newline= '', encoding='utf-8') as csvfile:
+            files_read = 0
             writer = csv.writer(csvfile)
-            headers = ["Date", "Temperature", "Humidity", "Wind Speed", "Precipitation"]
+            headers = [
+                "Date", "Temperature", "Humidity", "Wind Speed", "Precipitation",
+                "Power Generation", "Battery Efficiency", "Grid Curtailment"
+            ]
+
             writer.writerow(headers)
 
             # Loop through every html file, to extract data
@@ -41,35 +56,57 @@ def extract(directory: Path, file_name: str):
 
                 results = {}
 
-                for key,pattern in patterns.items():
+                for key, pattern in patterns.items():
                     match = re.search(pattern, file_content)
                     if match:
-                        extracted_val = (match.group(1))
+                        extracted_val = match.group(1)
                         if key == 'Date' or extracted_val == 'NaN':
                             results[key] = extracted_val
                         else:
-                            results[key] = float(extracted_val)
-                else: 
-                    results[key] = None  #flags missing data for warning
+                            try:
+                                results[key] = float(extracted_val)
+                            except ValueError:
+                                results[key] = None
+                    else: 
+                        results[key] = None
 
                 # Write the data into the csv file that was created 
-                row_data = [
-                    results.get('Date'),
-                    results.get('Ambient Temperature'),
-                    results.get('Relative Humidity'),
-                    results.get('Surface Wind Speed'),
-                    results.get('Precipitation (24h)')
-                ]
-                if row_data[0] is not None:
+                date_val = results.get('Date')
+
+                # Reconcile with JSON Grid Metrics
+                power_gen, batt_eff, curtailment = None, None, None
+                
+                if date_val and date_val in grid_data:
+                    daily_grid = grid_data[date_val]
+                    power_gen = daily_grid.get("Power Generation")
+                    batt_eff = daily_grid.get("Battery Storage Efficiency")
+                    curtailment = daily_grid.get("Grid Curtailment Events")
+
+                # Write to CSV
+                if date_val is not None:
+                    row_data = [
+                        date_val,
+                        results.get('Ambient Temperature'),
+                        results.get('Relative Humidity'),
+                        results.get('Surface Wind Speed'),
+                        results.get('Precipitation (24h)'),
+                        power_gen,
+                        batt_eff,
+                        curtailment
+                    ]
                     writer.writerow(row_data)
-                else:
-                    print(f"Skipping {html_file.name}: No weather data found.")
 
     except Exception as e:   
         print(f"An error occurred: {e}")
    
     #at this point we are finished with extraction
-    print("Extraction complete!")
+    # Summary Report Output
+        print("\n" + "="*30)
+        print(" PHASE 1 SUMMARY REPORT")
+        print("="*30)
+        print(f"Total HTML files read: {files_read}") # Make sure you set files_read = 0 earlier!
+        print(f"Output CSV generated:  {output_path.name}")
+        print("="*30 + "\n")
 
 def main():
 
