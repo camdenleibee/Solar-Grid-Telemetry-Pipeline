@@ -1,5 +1,9 @@
-# Argparse 
-
+''''
+Midterm1: Systems & Data Engineering Pipeline
+Description: Automated pipeline to ingest, parse, analyze, and visualize through graphs (timeline, scatter & histogram)
+             disparate legacy HTML weather logs and JSON grid metrics.
+             Includes strict error handling to meet the "Never Crash" mandate.
+'''
 import argparse
 import json
 import csv
@@ -11,6 +15,14 @@ import matplotlib.pyplot as plt
 
  # Using Regex to extract values from my data    
 def extract(directory: Path, file_name: str):
+    """
+    Parses legacy HTML weather logs and merges them with JSON grid metrics.
+    Outputs a consolidated CSV file.
+    
+    Args:
+        directory (Path): Target folder containing the raw data.
+        file_name (str): Output filename for the generated CSV.
+    """
     target_dir = Path(directory)
 
     output_path = Path.cwd() / file_name
@@ -57,6 +69,7 @@ def extract(directory: Path, file_name: str):
 
             # Loop through every html file, to extract data
             for html_file in target_dir.rglob('*.html'):
+                files_read +=1
                 print(f"Processing {html_file.name}...")
                 #Open and read the actual HTML file contents
                 with open(html_file, 'r', encoding='utf-8') as f:
@@ -116,7 +129,8 @@ def extract(directory: Path, file_name: str):
                         curtailment
                     ]
                     writer.writerow(row_data)
-
+                    
+        
     except Exception as e:   
         print(f"An error occurred: {e}")
    
@@ -125,11 +139,20 @@ def extract(directory: Path, file_name: str):
         print("\n" + "="*30)
         print(" PHASE 1 SUMMARY REPORT")
         print("="*30)
-        print(f"Total HTML files read: {files_read}") # Make sure you set files_read = 0 earlier!
+        print(f"Total HTML files read: {files_read}") 
         print(f"Output CSV generated:  {output_path.name}")
         print("="*30 + "\n")
 
 def analyze(file_name: str, mode: str):
+    """
+    Performs vectorized statistical analysis on the merged dataset to quantify 
+    the relationship between ambient temperature and solar grid performance.
+    
+    Args:
+        file_name (str): The path to the parsed CSV dataset.
+        mode (str): The analytical mode to execute ('corr', 'curtailment', or 'impact').
+    """
+
     print(f"Loading data from {file_name} for '{mode}' analysis...")
     
     # My lists to hold my data
@@ -149,7 +172,7 @@ def analyze(file_name: str, mode: str):
                         # Convert string "True"/"False" back into a boolean
                         curtailments.append(row['Grid Curtailment'] == 'True') 
                     except ValueError:
-                        continue # Gracefully skip any rows with corrupted float data
+                        continue # we are skip any rows with corrupted float data
     except FileNotFoundError:
         print(f"Critical Error: {file_name} not found. Make sure torun --parse first")
         return
@@ -158,7 +181,7 @@ def analyze(file_name: str, mode: str):
         print("Error: No valid numerical data found to analyze.")
         return
 
-    # 3. Vectorization: Convert lists to NumPy arrays
+    # vectorization: convert lists to NumPy arrays
     temp_arr = np.array(temps)
     power_arr = np.array(powers)
     batt_arr = np.array(batteries)
@@ -205,6 +228,15 @@ def analyze(file_name: str, mode: str):
     print("="*40 + "\n")
 
 def plot(file_name: str, style: str):
+    """
+    Generates matplotlib visualizations to illustrate 
+    system analytics and environmental distributions. Saves output to disk.
+    
+    Args:
+        file_name (str): The path to the parsed CSV dataset.
+        style (str): The specified visualization type ('scatter', 'histogram', or 'timeline').
+    """
+
     print(f"Loading the data from {file_name} for '{style}'plot ...")
 
     #Initiate lists for the data 
@@ -284,22 +316,22 @@ def plot(file_name: str, style: str):
             
 
             #Left Axis
-            color1 = 'tab:rad'
+            color1 = 'tab:red'
             ax1.set_xlabel("Day of Month", fontsize=12)
             ax1.set_ylabel("Ambient Temperature(C)", color=color1, fontsize=12)
 
-            line1 = ax1.plot(dates, temp_arr, color=color1, marker='o')
+            line1 = ax1.plot(days, temp_arr, color=color1, marker='o', label="Temperature")
             ax1.tick_params(axis='y', labelcolor=color1)
 
             ax2 = ax1.twinx()
             color2='tab:blue'
             ax2.set_ylabel('Power Generated(kWh)', color=color2, fontsize=12)
 
-            line2=ax2.plot(days, power_arr, color=color2, marker='s', linestyle='--')
+            line2=ax2.plot(days, power_arr, color=color2, marker='s', linestyle='--', label="Power Generated")
             ax2.tick_params(axis='y', labelcolor=color2)
 
             plt.title("30-Day Operational Timeline: Temp. vs. Power Generation")
-            ax1.grid(True, linestyle='--', alpha=0.5, linecolor='gray')
+            ax1.grid(True, linestyle='--', alpha=0.5, color='gray')
 
             lines = line1 + line2
             labels = [l.get_label() for l in lines]
@@ -342,6 +374,7 @@ def latest_date_check(directory: str, file_name: str):
             extract(directory, file_name)
             return
 def main():
+
     parser = argparse.ArgumentParser(description="Process solar array metrics and weather logs.")
 
     
