@@ -4,6 +4,7 @@ import argparse
 import json
 import csv
 import re
+import numpy as np
 from pathlib import Path
 
 
@@ -73,14 +74,25 @@ def extract(directory: Path, file_name: str):
                 # Write the data into the csv file that was created 
                 date_val = results.get('Date')
 
-                # Reconcile with JSON Grid Metrics
+
+                json_date = None
+                if date_val:
+                    try:
+                        year, month, day = date_val.split('-')
+                        json_date = f"{month}-{day}-{year}"
+                    except ValueError:
+                        json_date = date_val # Fallback if the date format is completely broken
+
+                # Reconcile with JSON Grid Metrics using the correctly formatted json_date
                 power_gen, batt_eff, curtailment = None, None, None
                 
-                if date_val and date_val in grid_data:
-                    daily_grid = grid_data[date_val]
-                    power_gen = daily_grid.get("Power Generation")
-                    batt_eff = daily_grid.get("Battery Storage Efficiency")
-                    curtailment = daily_grid.get("Grid Curtailment Events")
+                if json_date and json_date in grid_data:
+                    daily_grid = grid_data[json_date]
+                    power_gen = daily_grid.get("power_generated_kwh")
+                    batt_eff = daily_grid.get("battery_efficiency")
+                    curtailment = daily_grid.get("curtailment_event")
+                elif date_val:
+                    warnings += 1
 
                 # Write to CSV
                 if date_val is not None:
@@ -108,24 +120,100 @@ def extract(directory: Path, file_name: str):
         print(f"Output CSV generated:  {output_path.name}")
         print("="*30 + "\n")
 
+def analyze(file_name: str, mode: str):
+    print(f"Loading data from {file_name} for '{mode}' analysis...")
+    
+    # My lists to hold my data
+    temps, powers, batteries, curtailments = [], [], [], []
+    
+    # Go through CSV, read and filter data
+    try:
+        with open(file_name, mode='r', encoding='utf-8') as csvfile:
+            reader = csv.DictReader(csvfile)
+            for row in reader:
+                # get the rows that have all the data we need for math
+                if row['Temperature'] and row['Power Generation'] and row['Battery Efficiency']:
+                    try:
+                        temps.append(float(row['Temperature']))
+                        powers.append(float(row['Power Generation']))
+                        batteries.append(float(row['Battery Efficiency']))
+                        # Convert string "True"/"False" back into a boolean
+                        curtailments.append(row['Grid Curtailment'] == 'True') 
+                    except ValueError:
+                        continue # Gracefully skip any rows with corrupted float data
+    except FileNotFoundError:
+        print(f"Critical Error: {file_name} not found. Make sure torun --parse first")
+        return
+
+    if not temps:
+        print("Error: No valid numerical data found to analyze.")
+        return
+
+    # 3. Vectorization: Convert lists to NumPy arrays
+    temp_arr = np.array(temps)
+    power_arr = np.array(powers)
+    batt_arr = np.array(batteries)
+    curt_arr = np.array(curtailments)
+
+    print("\n" + "="*40)
+    print(f" PHASE 2 ANALYSIS: {mode.upper()}")
+    print("="*40)
+
+    # Doing all the Matrix Math and Statistical Analysis
+    try:
+        if mode == 'corr':
+           # stack the arrays
+            data_matrix = np.vstack([temp_arr, power_arr, batt_arr])
+            corr_matrix = np.corrcoef(data_matrix)
+            
+            # slice the 3x3 matrix to get a 1x2 (Temp vs Power, Temp vs Batt)
+            temp_correlations = corr_matrix[0, 1:] 
+            print("Pearson Correlation Matrix (1x2):")
+            print(f"Temp vs Power Generation:   {temp_correlations[0]:.4f}")
+            print(f"Temp vs Battery Efficiency: {temp_correlations[1]:.4f}")
+
+        elif mode == 'curtailment':
+            # Use boolean indexing (masking) to isolate temperatures on curtailment days
+            curt_temps = temp_arr[curt_arr]
+            if len(curt_temps) > 0:
+                print(f"Total Curtailment Days Analyzed: {len(curt_temps)}")
+                print(f"Mean Temperature:           {np.mean(curt_temps):.2f}°C")
+                print(f"Standard Deviation:         {np.std(curt_temps):.2f}°C")
+            else:
+                print("No curtailment events found in the data.")
+
+        elif mode == 'impact':
+            # Calculate covariance matrix between Temp and Power
+            cov_matrix = np.cov(temp_arr, power_arr)
+            # Isolate the specific covariance value from the matrix
+            cov_val = cov_matrix[0, 1]
+            print("Statistical Covariance:")
+            print(f"Temp vs Power Generation:   {cov_val:.2f}")
+            
+    except Exception as e:
+        print(f"A mathematical error occurred: {e}")
+        
+    print("="*40 + "\n")
+
+
+
 def main():
+    parser = argparse.ArgumentParser(description="Process solar array metrics and weather logs.")
 
-    parser = argparse.ArgumentParser()
-
-    parser.add_argument('--parse', action='store_true', required=True)
-    parser.add_argument('--path', type=str, default='.', help='Define the folder path')
-    parser.add_argument('-f', type=str, default='energy_data.csv', help='Provide the filename')
+    
+    parser.add_argument('--parse', action='store_true', help='Run the ingestion framework')
+    parser.add_argument('--analyze', type=str, choices=['corr', 'curtailment', 'impact'], help='Run vectorization analysis')
+    parser.add_argument('--path', type=str, default='.', help='Define the target folder path')
+    parser.add_argument('-f', type=str, default='energy_data.csv', dest='filename', help='Provide the output CSV filename')
 
     args = parser.parse_args()
 
+    # Call functions based on terminal flags
     if args.parse:
-        try:
-            extract(args.path,args.f)
-
-        except FileNotFoundError:
-            print("none")
-
+        extract(args.path, args.filename)
+        
+    if args.analyze:
+        analyze(args.filename, args.analyze)
 
 if __name__ == "__main__":
     main()
-
