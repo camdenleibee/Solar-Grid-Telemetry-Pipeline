@@ -313,11 +313,34 @@ def plot(file_name: str, style: str):
             print("That is not a valid plot type please enter the following: scatter, histogram, or timeline")
     except Exception as e:
         print("There has been an error, please try again...")
-        
 
-            
+# Use this function to make sure that we are doing plot and data analysis on the most recent data        
+def latest_date_check(directory: str, file_name: str):
 
+    #Checks file timestamps to see if csv is up to date
+    target_dir = Path(directory)
+    csv_path = Path.cwd() / file_name
 
+    # If csv has not been created then lets parse the data
+    if not csv_path.exists():
+        print(f'{file_name} not found. Running initial extraction...')
+        extract(directory, file_name)
+        return
+    csv_time = csv_path.stat().st_mtime
+
+    # Has the json file been updated more recently then csv
+    json_path = target_dir / 'grid_performance.json'
+    if json_path.exists() and json_path.stat().st_mtime > csv_time:
+        print("Notice: grid_performance.json has been updated. Re-parsing data...")
+        extract(directory, file_name)
+        return
+
+    # Has any HTML weather log been updated more recently then the CSV
+    for html_file in target_dir.rglob('*.html'):
+        if html_file.stat().st_mtime > csv_time:
+            print(f"Notice: {html_file.name} has been updated. Re-parsing data...")
+            extract(directory, file_name)
+            return
 def main():
     parser = argparse.ArgumentParser(description="Process solar array metrics and weather logs.")
 
@@ -335,9 +358,11 @@ def main():
         extract(args.path, args.filename)
         
     if args.analyze:
+        latest_date_check(args.path, args.filename)
         analyze(args.filename, args.analyze)
 
     if args.plot:
+        latest_date_check(args.path, args.filename)
         plot(args.filename, args.plot)
 
 if __name__ == "__main__":
