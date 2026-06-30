@@ -4,6 +4,7 @@
         "battery_efficiency": 0.943,
         "curtailment_event": false
     },
+    
     "04-02-2026": {
         "power_generated_kwh": 262.32,
         "battery_efficiency": 0.718,

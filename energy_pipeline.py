@@ -303,7 +303,7 @@ def plot(file_name: str, style: str):
 
             lines = line1 + line2
             labels = [l.get_label() for l in lines]
-            ax1.legend(lines, lables, loc='upper left')
+            ax1.legend(lines, labels, loc='upper left')
 
             file_output = "timeline_plot.png"
             fig.tight_layout()
