@@ -6,14 +6,22 @@ import csv
 import re
 import numpy as np
 from pathlib import Path
+import matplotlib.pyplot as plt
 
 
  # Using Regex to extract values from my data    
 def extract(directory: Path, file_name: str):
     target_dir = Path(directory)
 
-    output_path = target_dir / file_name
+    output_path = Path.cwd() / file_name
 
+    files_read = 0
+    warnings = 0
+
+    if not target_dir.exists() or not target_dir.is_dir():
+        print(f"Warning: The directory '{directory}' does not exist.")
+        return
+    
     json_path = target_dir / 'grid_performance.json'
     
     # Ingest JSON Data 
@@ -39,7 +47,6 @@ def extract(directory: Path, file_name: str):
         #Open CSV file and write to it using loop to write parsed rows
        
         with open(output_path, mode='w', newline= '', encoding='utf-8') as csvfile:
-            files_read = 0
             writer = csv.writer(csvfile)
             headers = [
                 "Date", "Temperature", "Humidity", "Wind Speed", "Precipitation",
@@ -68,8 +75,10 @@ def extract(directory: Path, file_name: str):
                                 results[key] = float(extracted_val)
                             except ValueError:
                                 results[key] = None
+                                warnings += 1
                     else: 
                         results[key] = None
+                        warnings +=1 
 
                 # Write the data into the csv file that was created 
                 date_val = results.get('Date')
@@ -195,15 +204,128 @@ def analyze(file_name: str, mode: str):
         
     print("="*40 + "\n")
 
+def plot(file_name: str, style: str):
+    print(f"Loading the data from {file_name} for '{style}'plot ...")
+
+    #Initiate lists for the data 
+    dates, temps, powers, batteries = [], [], [], []
+
+    try: 
+        with open(file_name, mode = 'r', encoding = 'utf-8') as csvFile:
+            reader = csv.DictReader(csvFile)
+            for row in reader:
+                if row['Temperature'] and row['Power Generation'] and row["Battery Efficiency"]:
+                    try:
+                        dates.append(row['Date'])
+                        temps.append(float(row['Temperature']))
+                        powers.append(float(row['Power Generation']))
+                        batteries.append(float(row['Battery Efficiency']))
+                    except ValueError:
+                        continue
+
+    except FileNotFoundError:
+        print(f"Critical Error: {file_name} is not found .")
+        return
+    #Change to NumPy arrays for plotting
+    temp_arr = np.array(temps)
+    power_arr = np.array(powers)
+    batt_arr = np.array(batteries)
+    try:
+        if style == 'histogram':
+            # Make the paper/canvas
+            plt.figure(figsize=(10,6))
+            # Make the histogram
+            plt.hist(temp_arr, bins=10, color='darkblue', edgecolor='black')
+
+            plt.title("Temperature Distribution", fontsize=14, fontweight='bold')
+            plt.xlabel("Temperature (Celsius)", fontsize=12)
+            plt.ylabel('Number of Days', fontsize=12)
+            plt.grid(axis='y', linestyle='--', alpha=0.7)
+
+
+            # save the histogram to disk
+            file_output = 'histo_plot.png'
+            plt.tight_layout()
+            plt.savefig(file_output)
+            print(f"Success, the histogram saved to the working directory as {file_output}")
+
+        elif style == 'scatter':
+            # Make the paper/canvas
+            plt.figure(figsize=(10,6))
+
+            plt.scatter(temp_arr, batt_arr, color = 'yellow', alpha=0.6, edgecolors='black', label='Daily Telemetry Logs', zorder=2)
+            
+            #Grid underneath
+            plt.gca().set_axisbelow(True)
+            plt.grid(True, linestyle='--', alpha=0.5, color='gray')
+
+            # calculate the linear regression 
+            m, b = np.polyfit(temp_arr, batt_arr, 1)
+            regress_line = (m*temp_arr) + b
+
+            # plot the regression line
+            plt.plot(temp_arr, regress_line, color='blue', linewidth=2, label=f'Thermal Degradation Line (m = {m})')
+
+            # Labels 
+            plt.title("System Analytics: Ambient Temp vs. Battery Efficiency", fontsize=14, fontweight='bold')
+            plt.xlabel("Temperature (Celsius)", fontsize=12)
+            plt.ylabel("Battery Efficiency Rate (0.0 - 1.0)")
+            plt.legend()
+
+            #Save to disk
+            file_output = 'scatter_plot.png'
+            plt.tight_layout()
+            plt.savefig(file_output)
+            print(f"Success! The scatter plot has been save to the working directory as {file_output}")
+        
+        elif style == 'timeline':
+            fig, ax1 = plt.subplots(figsize=(12,6))
+            days = range(1, len(temp_arr) + 1)
+            
+
+            #Left Axis
+            color1 = 'tab:rad'
+            ax1.set_xlabel("Day of Month", fontsize=12)
+            ax1.set_ylabel("Ambient Temperature(C)", color=color1, fontsize=12)
+
+            line1 = ax1.plot(dates, temp_arr, color=color1, marker='o')
+            ax1.tick_params(axis='y', labelcolor=color1)
+
+            ax2 = ax1.twinx()
+            color2='tab:blue'
+            ax2.set_ylabel('Power Generated(kWh)', color=color2, fontsize=12)
+
+            line2=ax2.plot(days, power_arr, color=color2, marker='s', linestyle='--')
+            ax2.tick_params(axis='y', labelcolor=color2)
+
+            plt.title("30-Day Operational Timeline: Temp. vs. Power Generation")
+            ax1.grid(True, linestyle='--', alpha=0.5, linecolor='gray')
+
+            lines = line1 + line2
+            labels = [l.get_label() for l in lines]
+            ax1.legend(lines, lables, loc='upper left')
+
+            file_output = "timeline_plot.png"
+            fig.tight_layout()
+            plt.savefig(file_output)
+            print(f"Success! The Dual-axis timeline is saved to the working directory")
+        else:
+            print("That is not a valid plot type please enter the following: scatter, histogram, or timeline")
+    except Exception as e:
+        print("There has been an error, please try again...")
+        
+
+            
 
 
 def main():
     parser = argparse.ArgumentParser(description="Process solar array metrics and weather logs.")
 
     
-    parser.add_argument('--parse', action='store_true', help='Run the ingestion framework')
+    parser.add_argument('--parse', action='store_true', help='Run the ingestion framework to retrieve data')
     parser.add_argument('--analyze', type=str, choices=['corr', 'curtailment', 'impact'], help='Run vectorization analysis')
-    parser.add_argument('--path', type=str, default='.', help='Define the target folder path')
+    parser.add_argument('--plot', type=str, choices=['scatter', 'timeline', 'histogram'], help='Create data visualization plots')
+    parser.add_argument('--path', type=str, default='.', help='Specify the target folder path')
     parser.add_argument('-f', type=str, default='energy_data.csv', dest='filename', help='Provide the output CSV filename')
 
     args = parser.parse_args()
@@ -214,6 +336,9 @@ def main():
         
     if args.analyze:
         analyze(args.filename, args.analyze)
+
+    if args.plot:
+        plot(args.filename, args.plot)
 
 if __name__ == "__main__":
     main()
